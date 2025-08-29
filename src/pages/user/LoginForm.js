@@ -1,18 +1,47 @@
 import axios from "axios";
 import React, { useState } from "react";
 import { Button, Form } from "react-bootstrap";
+import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { login } from "../../store";
 
 const LoginForm = (props) => {
+  const dispatch = useDispatch(); // reducer 호출
   const navigate = useNavigate();
 
-  const [user, setUser] = useState({});
+  const [user, setUser] = useState({
+    username: "",
+    password: "",
+  });
 
   async function submitLogin(e) {
-    e.preventDefault();
+    e.preventDefault(); //새로고침 막기
+
+    try {
+      let response = await axios({
+        method: "POST",
+        url: "http://localhost:8080/login",
+        data: user, // axios는 javascript object를 전달하면 json으로 변환해서 전달함
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      //console.log(response)
+      let jwt = response.headers.authorization;
+      localStorage.setItem("jwt", jwt);
+
+      dispatch(login(jwt)); // 전역상태를 변경해서 리렌더링된다.
+
+      navigate("/");
+    } catch (error) {
+      //console.log(error);
+      alert(error.response.data.msg);
+    }
   }
 
-  const changeValue = (e) => {};
+  const changeValue = (e) => {
+    setUser({ ...user, [e.target.name]: e.target.value });
+  };
 
   return (
     <Form>
